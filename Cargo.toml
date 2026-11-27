@@ -4,3 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+actix-web = "4.20.0"
+sqlx = "0.9.1"
+tracing = "0.1.44"
+tracing-actix-web = "0.7.26"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
