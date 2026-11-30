@@ -1,8 +1,9 @@
 use chrono::{NaiveDate, NaiveDateTime};
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
+use sqlx::FromRow;
 
 // Продукти що купуються і можуть використовуватися у рецептах
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, FromRow)]
 pub struct Product {
     pub id: Option<u64>,
     pub name: String,
@@ -26,23 +27,21 @@ pub struct Receipt {
 
 enum VolumeUnits {
     Liter,
-    Milliliter
+    Milliliter,
 }
 
 enum WeightUnits {
     Gram,
     Kilogram,
-    Milligram
+    Milligram,
 }
 
 enum Quantity {
     VolumeUnits(VolumeUnits),
     WeightUnits(WeightUnits),
     Quantity,
-    Unknown(String)
+    Unknown(String),
 }
-
-
 
 impl From<&str> for Quantity {
     fn from(s: &str) -> Self {
@@ -61,21 +60,20 @@ impl From<&str> for Quantity {
 impl Into<String> for Quantity {
     fn into(self) -> String {
         match self {
-            Quantity::VolumeUnits(vol) => {
-                match vol {
-                    VolumeUnits::Liter => "л.".to_string(),
-                    VolumeUnits::Milliliter => "мл.".to_string(),
-                }
-            }
-            Quantity::WeightUnits(weight) => {
-                match weight {
-                    WeightUnits::Gram => "г.".to_string(),
-                    WeightUnits::Kilogram => "кг.".to_string(),
-                    WeightUnits::Milligram => "мг.".to_string(),
-                }
-            }
+            Quantity::VolumeUnits(vol) => match vol {
+                VolumeUnits::Liter => "л.".to_string(),
+                VolumeUnits::Milliliter => "мл.".to_string(),
+            },
+            Quantity::WeightUnits(weight) => match weight {
+                WeightUnits::Gram => "г.".to_string(),
+                WeightUnits::Kilogram => "кг.".to_string(),
+                WeightUnits::Milligram => "мг.".to_string(),
+            },
             Quantity::Quantity => "шт.".to_string(),
-            Quantity::Unknown(s) => s.strip_suffix(" - невідома одиниця вимірювання").unwrap_or(s.as_str()).to_string(),
+            Quantity::Unknown(s) => s
+                .strip_suffix(" - невідома одиниця вимірювання")
+                .unwrap_or(s.as_str())
+                .to_string(),
         }
     }
 }

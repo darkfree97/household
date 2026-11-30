@@ -1,9 +1,9 @@
+use actix_web::HttpResponse;
 use actix_web::body::BoxBody;
-use thiserror::Error;
 use actix_web::error::ResponseError;
 use actix_web::http::StatusCode;
-use actix_web::HttpResponse;
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum AppError {
