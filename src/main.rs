@@ -3,10 +3,10 @@ pub mod models;
 pub mod repository;
 
 use crate::errors::AppError;
-use crate::models::Product;
+use crate::models::{Product, Recipe, RecipeShort};
 
 use actix_web::web::Json;
-use actix_web::{get, post, web, App, HttpServer, Responder, Result as ActixResult, put, delete};
+use actix_web::{App, HttpServer, Responder, Result as ActixResult, delete, get, post, put, web};
 use sqlx::sqlite::SqlitePool;
 use std::io::{Error as IoError, ErrorKind as IoErrorKind};
 use tracing_actix_web::TracingLogger;
@@ -39,7 +39,9 @@ async fn create_product(
     body: Json<Product>,
     pool: web::Data<SqlitePool>,
 ) -> ActixResult<Json<Product>, AppError> {
-    Ok(Json(repository::create_product(pool.get_ref(), &*body.name).await?))
+    Ok(Json(
+        repository::create_product(pool.get_ref(), &*body.name).await?,
+    ))
 }
 
 #[put("/products/{id}")]
@@ -49,7 +51,9 @@ async fn update_product(
     body: Json<Product>,
     pool: web::Data<SqlitePool>,
 ) -> ActixResult<Json<Product>, AppError> {
-    Ok(Json(repository::update_product(pool.get_ref(), *id, &*body.name).await?))
+    Ok(Json(
+        repository::update_product(pool.get_ref(), *id, &*body.name).await?,
+    ))
 }
 
 #[delete("/products/{id}")]
@@ -59,6 +63,21 @@ async fn delete_product(
     pool: web::Data<SqlitePool>,
 ) -> ActixResult<Json<bool>, AppError> {
     Ok(Json(repository::delete_product(pool.get_ref(), *id).await?))
+}
+
+#[get("/recipes")]
+#[tracing::instrument]
+async fn get_recipes(pool: web::Data<SqlitePool>) -> ActixResult<Json<Vec<RecipeShort>>, AppError> {
+    Ok(Json(repository::get_recipes(pool.get_ref()).await?))
+}
+
+#[get("/recipes/{id}")]
+#[tracing::instrument]
+async fn get_recipe(
+    id: web::Path<i64>,
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<Recipe>, AppError> {
+    Ok(Json(repository::get_recipe(pool.get_ref(), *id).await?))
 }
 
 #[actix_web::main]
@@ -88,6 +107,8 @@ async fn main() -> Result<(), IoError> {
             .service(create_product)
             .service(update_product)
             .service(delete_product)
+            .service(get_recipes)
+            .service(get_recipe)
     })
     .bind(("0.0.0.0", 8000))?
     .run();

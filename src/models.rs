@@ -10,10 +10,17 @@ pub struct Product {
 }
 
 // Рецепти приготування страв
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, FromRow)]
+pub struct RecipeShort {
+    pub id: Option<u64>,
+    pub name: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, FromRow)]
 pub struct Recipe {
     pub id: Option<u64>,
     pub name: String,
+    #[sqlx(skip)]
     pub products: Vec<Product>,
     pub prescription: String,
 }
