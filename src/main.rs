@@ -80,6 +80,62 @@ async fn get_recipe(
     Ok(Json(repository::get_recipe(pool.get_ref(), *id).await?))
 }
 
+#[post("/recipes")]
+#[tracing::instrument]
+async fn create_recipe(
+    body: Json<Recipe>,
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<Recipe>, AppError> {
+    Ok(Json(
+        repository::create_recipe(pool.get_ref(), &*body).await?,
+    ))
+}
+
+#[put("/recipes/{id}")]
+#[tracing::instrument]
+async fn update_recipe(
+    id: web::Path<i64>,
+    body: Json<Recipe>,
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<Recipe>, AppError> {
+    Ok(Json(
+        repository::update_recipe(pool.get_ref(), *id, &*body).await?,
+    ))
+}
+
+#[delete("/recipes/{id}")]
+#[tracing::instrument(skip(pool))]
+async fn delete_recipe(
+    id: web::Path<i64>,
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<bool>, AppError> {
+    Ok(Json(repository::delete_recipe(pool.get_ref(), *id).await?))
+}
+
+#[post("/recipes/{recipe_id}/products/{product_id}")]
+#[tracing::instrument]
+async fn add_product_to_recipe(
+    path: web::Path<(i64, i64)>,
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<bool>, AppError> {
+    let (recipe_id, product_id) = path.into_inner();
+    Ok(Json(
+        repository::add_product_to_recipe(pool.get_ref(), recipe_id, product_id).await?,
+    ))
+}
+
+#[delete("/recipes/{recipe_id}/products/{product_id}")]
+#[tracing::instrument]
+async fn remove_product_from_recipe(
+    path: web::Path<(i64, i64)>,
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<bool>, AppError> {
+    let (recipe_id, product_id) = path.into_inner();
+    Ok(Json(
+        repository::remove_product_from_recipe(pool.get_ref(), recipe_id, product_id).await?,
+    ))
+}
+
 #[actix_web::main]
 async fn main() -> Result<(), IoError> {
     let log_filter =
@@ -109,6 +165,11 @@ async fn main() -> Result<(), IoError> {
             .service(delete_product)
             .service(get_recipes)
             .service(get_recipe)
+            .service(create_recipe)
+            .service(update_recipe)
+            .service(delete_recipe)
+            .service(add_product_to_recipe)
+            .service(remove_product_from_recipe)
     })
     .bind(("0.0.0.0", 8000))?
     .run();

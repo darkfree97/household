@@ -20,9 +20,11 @@ pub struct RecipeShort {
 pub struct Recipe {
     pub id: Option<u64>,
     pub name: String,
-    #[sqlx(skip)]
-    pub products: Vec<Product>,
     pub prescription: String,
+
+    #[sqlx(skip)]
+    #[serde(skip_deserializing)]
+    pub products: Vec<Product>,
 }
 
 // Товарний чек із магазину
