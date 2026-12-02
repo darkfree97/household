@@ -37,7 +37,9 @@ impl ClaudeClient {
                 .timeout(Duration::from_secs(300))
                 .build()
                 .expect("failed to build HTTP client"),
-            api_key: std::env::var("ANTHROPIC_API_KEY").ok().filter(|k| !k.is_empty()),
+            api_key: std::env::var("ANTHROPIC_API_KEY")
+                .ok()
+                .filter(|k| !k.is_empty()),
             language: std::env::var("SERVER_LANG").ok().filter(|l| !l.is_empty()),
         }
     }

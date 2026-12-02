@@ -34,7 +34,9 @@ async fn list_products(pool: web::Data<SqlitePool>) -> ActixResult<Json<Vec<Prod
 async fn get_available_products(
     pool: web::Data<SqlitePool>,
 ) -> ActixResult<Json<Vec<AvailableProduct>>, AppError> {
-    Ok(Json(repository::get_available_products(pool.get_ref()).await?))
+    Ok(Json(
+        repository::get_available_products(pool.get_ref()).await?,
+    ))
 }
 
 #[get("/products/{id}")]
@@ -89,7 +91,9 @@ async fn get_recipes(pool: web::Data<SqlitePool>) -> ActixResult<Json<Vec<Recipe
 async fn get_available_recipes(
     pool: web::Data<SqlitePool>,
 ) -> ActixResult<Json<Vec<RecipeShort>>, AppError> {
-    Ok(Json(repository::get_available_recipes(pool.get_ref()).await?))
+    Ok(Json(
+        repository::get_available_recipes(pool.get_ref()).await?,
+    ))
 }
 
 #[get("/recipes/ideas")]
@@ -306,7 +310,10 @@ async fn main() -> Result<(), IoError> {
     let host = std::env::var("SERVER_HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
     let port: u16 = match std::env::var("SERVER_PORT") {
         Ok(port) => port.parse().map_err(|_| {
-            IoError::new(IoErrorKind::InvalidInput, format!("SERVER_PORT is not a valid port: {port}"))
+            IoError::new(
+                IoErrorKind::InvalidInput,
+                format!("SERVER_PORT is not a valid port: {port}"),
+            )
         })?,
         Err(_) => 8080,
     };

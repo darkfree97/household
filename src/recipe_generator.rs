@@ -36,8 +36,14 @@ fn products_list(products: &[AvailableProduct]) -> String {
     products
         .iter()
         .map(|p| {
-            let expires = p.expires.map(|d| format!(", expires {d}")).unwrap_or_default();
-            format!("- id {}: {} (remaining {}{expires})", p.id, p.name, p.remaining)
+            let expires = p
+                .expires
+                .map(|d| format!(", expires {d}"))
+                .unwrap_or_default();
+            format!(
+                "- id {}: {} (remaining {}{expires})",
+                p.id, p.name, p.remaining
+            )
         })
         .collect::<Vec<_>>()
         .join("\n")
@@ -90,7 +96,9 @@ pub async fn suggest_recipes(
         "additionalProperties": false
     });
 
-    let ideas: Ideas = claude.ask_json(&system_prompt(claude), &prompt, schema).await?;
+    let ideas: Ideas = claude
+        .ask_json(&system_prompt(claude), &prompt, schema)
+        .await?;
     // Схема дозволяє порожні рядки, тож відкидаємо порожні ідеї замість того, щоб віддати їх клієнту
     let ideas: Vec<RecipeIdea> = ideas
         .ideas
@@ -131,14 +139,19 @@ pub async fn generate_recipe(
         "additionalProperties": false
     });
 
-    let generated: GeneratedRecipe = claude.ask_json(&system_prompt(claude), &prompt, schema).await?;
+    let generated: GeneratedRecipe = claude
+        .ask_json(&system_prompt(claude), &prompt, schema)
+        .await?;
     if generated.name.trim().is_empty() || generated.prescription.trim().is_empty() {
         return Err(AppError::Claude("returned an empty recipe".into()));
     }
     let mut recipe_products: Vec<Product> = products
         .iter()
         .filter(|p| generated.product_ids.contains(&p.id))
-        .map(|p| Product { id: Some(p.id), name: p.name.clone() })
+        .map(|p| Product {
+            id: Some(p.id),
+            name: p.name.clone(),
+        })
         .collect();
     recipe_products.dedup_by_key(|p| p.id);
 
