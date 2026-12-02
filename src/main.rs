@@ -138,6 +138,8 @@ async fn remove_product_from_recipe(
 
 #[actix_web::main]
 async fn main() -> Result<(), IoError> {
+    dotenvy::dotenv().ok();
+
     let log_filter =
         tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into());
     let log_subscriber = tracing_subscriber::fmt().with_env_filter(log_filter).json();
