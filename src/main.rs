@@ -260,6 +260,13 @@ async fn main() -> Result<(), IoError> {
     let log_subscriber = tracing_subscriber::fmt().with_env_filter(log_filter).json();
     log_subscriber.init();
 
+    let host = std::env::var("SERVER_HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
+    let port: u16 = match std::env::var("SERVER_PORT") {
+        Ok(port) => port.parse().map_err(|_| {
+            IoError::new(IoErrorKind::InvalidInput, format!("SERVER_PORT is not a valid port: {port}"))
+        })?,
+        Err(_) => 8080,
+    };
     let db_url = std::env::var("DATABASE_URL")
         .map_err(|_| IoError::new(IoErrorKind::NotFound, "DATABASE_URL is not set"))?;
     let pool = SqlitePool::connect(&db_url)
@@ -299,7 +306,7 @@ async fn main() -> Result<(), IoError> {
             .service(remove_product_from_receipt)
             .service(find_by_barcode)
     })
-    .bind(("0.0.0.0", 8000))?
+    .bind((host, port))?
     .run();
 
     server.await
