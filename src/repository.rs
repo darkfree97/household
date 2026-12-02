@@ -48,6 +48,24 @@ pub async fn get_recipes(pool: &SqlitePool) -> Result<Vec<RecipeShort>, sqlx::Er
         .await
 }
 
+pub async fn get_available_recipes(pool: &SqlitePool) -> Result<Vec<RecipeShort>, sqlx::Error> {
+    sqlx::query_as::<_, RecipeShort>(
+        "select r.id, r.name from recipe r
+         where exists (select 1 from recipe_products rp where rp.recipe_id = r.id)
+           and not exists (
+             select 1 from recipe_products rp
+             where rp.recipe_id = r.id
+               and rp.product_id not in (
+                 select product_id from receipt_products
+                 where used_count < count and (expires is null or expires >= date('now'))
+               )
+           )
+         order by r.name",
+    )
+    .fetch_all(pool)
+    .await
+}
+
 pub async fn get_recipe(pool: &SqlitePool, id: i64) -> Result<Recipe, sqlx::Error> {
     let mut recipe = sqlx::query_as::<_, Recipe>("select * from recipe where id = $1 limit 1")
         .bind(id)

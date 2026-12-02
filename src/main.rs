@@ -71,6 +71,14 @@ async fn get_recipes(pool: web::Data<SqlitePool>) -> ActixResult<Json<Vec<Recipe
     Ok(Json(repository::get_recipes(pool.get_ref()).await?))
 }
 
+#[get("/recipes/available")]
+#[tracing::instrument(skip(pool))]
+async fn get_available_recipes(
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<Vec<RecipeShort>>, AppError> {
+    Ok(Json(repository::get_available_recipes(pool.get_ref()).await?))
+}
+
 #[get("/recipes/{id}")]
 #[tracing::instrument]
 async fn get_recipe(
@@ -273,6 +281,7 @@ async fn main() -> Result<(), IoError> {
             .service(update_product)
             .service(delete_product)
             .service(get_recipes)
+            .service(get_available_recipes)
             .service(get_recipe)
             .service(create_recipe)
             .service(update_recipe)
