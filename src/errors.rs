@@ -22,6 +22,12 @@ struct ErrorMessage {
 impl ResponseError for AppError {
     fn status_code(&self) -> StatusCode {
         match *self {
+            AppError::DB(sqlx::Error::RowNotFound) => StatusCode::NOT_FOUND,
+            AppError::DB(sqlx::Error::Database(ref e))
+                if !matches!(e.kind(), sqlx::error::ErrorKind::Other) =>
+            {
+                StatusCode::BAD_REQUEST
+            }
             AppError::DB(_) => StatusCode::INTERNAL_SERVER_ERROR,
             AppError::Migration(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }

@@ -1,4 +1,4 @@
-use chrono::{NaiveDate, NaiveDateTime};
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 
@@ -28,21 +28,39 @@ pub struct Recipe {
 }
 
 // Товарний чек із магазину
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, FromRow)]
 pub struct Receipt {
     pub id: Option<u64>,
-    pub created_at: NaiveDateTime,
+    #[serde(default = "Utc::now")]
+    pub created_at: DateTime<Utc>,
+
+    #[sqlx(skip)]
+    #[serde(skip_deserializing)]
+    pub products: Vec<ActualProduct>,
 }
 
 // Продукт з чека
+#[derive(Debug, Serialize, Deserialize, FromRow)]
 pub struct ActualProduct {
     pub id: Option<u64>,
-    pub product: Product,
-    pub receipt: Receipt,
+    pub product_id: u64,
+    #[serde(skip_deserializing)]
+    pub product_name: String,
+    #[serde(skip_deserializing)]
+    pub receipt_id: u64,
+    #[serde(default = "default_count")]
     pub count: u8,
+    #[serde(default)]
     pub used_count: u8,
-    pub price: f64,
+    pub price: Option<f64>,
     pub expires: Option<NaiveDate>,
     pub barcode: Option<String>,
+
+    // Обчислюється як used_count >= count
+    #[serde(skip_deserializing)]
     pub used_up: bool,
+}
+
+fn default_count() -> u8 {
+    1
 }

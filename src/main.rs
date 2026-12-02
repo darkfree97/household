@@ -3,7 +3,7 @@ pub mod models;
 pub mod repository;
 
 use crate::errors::AppError;
-use crate::models::{Product, Recipe, RecipeShort};
+use crate::models::{ActualProduct, Product, Receipt, Recipe, RecipeShort};
 
 use actix_web::web::Json;
 use actix_web::{App, HttpServer, Responder, Result as ActixResult, delete, get, post, put, web};
@@ -136,6 +136,113 @@ async fn remove_product_from_recipe(
     ))
 }
 
+#[get("/receipts")]
+#[tracing::instrument(skip(pool))]
+async fn get_receipts(pool: web::Data<SqlitePool>) -> ActixResult<Json<Vec<Receipt>>, AppError> {
+    Ok(Json(repository::get_receipts(pool.get_ref()).await?))
+}
+
+#[get("/receipts/{id}")]
+#[tracing::instrument(skip(pool))]
+async fn get_receipt(
+    id: web::Path<i64>,
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<Receipt>, AppError> {
+    Ok(Json(repository::get_receipt(pool.get_ref(), *id).await?))
+}
+
+#[post("/receipts")]
+#[tracing::instrument(skip(pool))]
+async fn create_receipt(
+    body: Json<Receipt>,
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<Receipt>, AppError> {
+    Ok(Json(
+        repository::create_receipt(pool.get_ref(), &*body).await?,
+    ))
+}
+
+#[put("/receipts/{id}")]
+#[tracing::instrument(skip(pool))]
+async fn update_receipt(
+    id: web::Path<i64>,
+    body: Json<Receipt>,
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<Receipt>, AppError> {
+    Ok(Json(
+        repository::update_receipt(pool.get_ref(), *id, &*body).await?,
+    ))
+}
+
+#[delete("/receipts/{id}")]
+#[tracing::instrument(skip(pool))]
+async fn delete_receipt(
+    id: web::Path<i64>,
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<bool>, AppError> {
+    Ok(Json(repository::delete_receipt(pool.get_ref(), *id).await?))
+}
+
+#[get("/receipts/{receipt_id}/products/{id}")]
+#[tracing::instrument(skip(pool))]
+async fn get_receipt_product(
+    path: web::Path<(i64, i64)>,
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<ActualProduct>, AppError> {
+    let (receipt_id, id) = path.into_inner();
+    Ok(Json(
+        repository::get_receipt_product(pool.get_ref(), receipt_id, id).await?,
+    ))
+}
+
+#[post("/receipts/{receipt_id}/products")]
+#[tracing::instrument(skip(pool))]
+async fn add_product_to_receipt(
+    receipt_id: web::Path<i64>,
+    body: Json<ActualProduct>,
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<ActualProduct>, AppError> {
+    Ok(Json(
+        repository::add_product_to_receipt(pool.get_ref(), *receipt_id, &*body).await?,
+    ))
+}
+
+#[put("/receipts/{receipt_id}/products/{id}")]
+#[tracing::instrument(skip(pool))]
+async fn update_receipt_product(
+    path: web::Path<(i64, i64)>,
+    body: Json<ActualProduct>,
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<ActualProduct>, AppError> {
+    let (receipt_id, id) = path.into_inner();
+    Ok(Json(
+        repository::update_receipt_product(pool.get_ref(), receipt_id, id, &*body).await?,
+    ))
+}
+
+#[delete("/receipts/{receipt_id}/products/{id}")]
+#[tracing::instrument(skip(pool))]
+async fn remove_product_from_receipt(
+    path: web::Path<(i64, i64)>,
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<bool>, AppError> {
+    let (receipt_id, id) = path.into_inner();
+    Ok(Json(
+        repository::remove_product_from_receipt(pool.get_ref(), receipt_id, id).await?,
+    ))
+}
+
+#[get("/barcodes/{barcode}")]
+#[tracing::instrument(skip(pool))]
+async fn find_by_barcode(
+    barcode: web::Path<String>,
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<ActualProduct>, AppError> {
+    Ok(Json(
+        repository::find_by_barcode(pool.get_ref(), &barcode).await?,
+    ))
+}
+
 #[actix_web::main]
 async fn main() -> Result<(), IoError> {
     dotenvy::dotenv().ok();
@@ -172,6 +279,16 @@ async fn main() -> Result<(), IoError> {
             .service(delete_recipe)
             .service(add_product_to_recipe)
             .service(remove_product_from_recipe)
+            .service(get_receipts)
+            .service(get_receipt)
+            .service(create_receipt)
+            .service(update_receipt)
+            .service(delete_receipt)
+            .service(get_receipt_product)
+            .service(add_product_to_receipt)
+            .service(update_receipt_product)
+            .service(remove_product_from_receipt)
+            .service(find_by_barcode)
     })
     .bind(("0.0.0.0", 8000))?
     .run();
