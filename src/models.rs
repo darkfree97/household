@@ -64,3 +64,20 @@ pub struct ActualProduct {
 fn default_count() -> u8 {
     1
 }
+
+// Продукт у наявності: сумарний залишок з усіх чеків і найближчий термін придатності
+#[derive(Debug, Serialize, Deserialize, FromRow)]
+pub struct AvailableProduct {
+    pub id: u64,
+    pub name: String,
+    pub remaining: i64,
+    pub expires: Option<NaiveDate>,
+}
+
+// Ідея рецепта від Claude: лише назва і короткий опис
+#[derive(Debug, Serialize, Deserialize)]
+pub struct RecipeIdea {
+    pub name: String,
+    #[serde(default)]
+    pub description: String,
+}

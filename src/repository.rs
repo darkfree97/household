@@ -1,4 +1,4 @@
-use crate::models::{ActualProduct, Product, Receipt, Recipe, RecipeShort};
+use crate::models::{ActualProduct, AvailableProduct, Product, Receipt, Recipe, RecipeShort};
 use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 
@@ -46,6 +46,21 @@ pub async fn get_recipes(pool: &SqlitePool) -> Result<Vec<RecipeShort>, sqlx::Er
     sqlx::query_as::<_, RecipeShort>("select id, name from recipe")
         .fetch_all(pool)
         .await
+}
+
+// Продукти, які не використані повністю і не прострочені
+pub async fn get_available_products(
+    pool: &SqlitePool,
+) -> Result<Vec<AvailableProduct>, sqlx::Error> {
+    sqlx::query_as::<_, AvailableProduct>(
+        "select p.id, p.name, sum(rp.count - rp.used_count) as remaining, min(rp.expires) as expires
+         from receipt_products rp inner join products p on p.id = rp.product_id
+         where rp.used_count < rp.count and (rp.expires is null or rp.expires >= date('now'))
+         group by p.id, p.name
+         order by p.name",
+    )
+    .fetch_all(pool)
+    .await
 }
 
 pub async fn get_available_recipes(pool: &SqlitePool) -> Result<Vec<RecipeShort>, sqlx::Error> {

@@ -12,6 +12,15 @@ pub enum AppError {
 
     #[error("migration failed: {0}")]
     Migration(#[from] sqlx::migrate::MigrateError),
+
+    #[error("{0}")]
+    BadRequest(String),
+
+    #[error("ANTHROPIC_API_KEY is not set")]
+    ClaudeNotConfigured,
+
+    #[error("claude error: {0}")]
+    Claude(String),
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -30,6 +39,9 @@ impl ResponseError for AppError {
             }
             AppError::DB(_) => StatusCode::INTERNAL_SERVER_ERROR,
             AppError::Migration(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            AppError::BadRequest(_) => StatusCode::BAD_REQUEST,
+            AppError::ClaudeNotConfigured => StatusCode::SERVICE_UNAVAILABLE,
+            AppError::Claude(_) => StatusCode::BAD_GATEWAY,
         }
     }
 

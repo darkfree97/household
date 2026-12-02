@@ -1,9 +1,14 @@
+pub mod claude;
 pub mod errors;
 pub mod models;
+pub mod recipe_generator;
 pub mod repository;
 
+use crate::claude::ClaudeClient;
 use crate::errors::AppError;
-use crate::models::{ActualProduct, Product, Receipt, Recipe, RecipeShort};
+use crate::models::{
+    ActualProduct, AvailableProduct, Product, Receipt, Recipe, RecipeIdea, RecipeShort,
+};
 
 use actix_web::web::Json;
 use actix_web::{App, HttpServer, Responder, Result as ActixResult, delete, get, post, put, web};
@@ -22,6 +27,14 @@ async fn index(pool: web::Data<SqlitePool>) -> impl Responder {
 #[tracing::instrument(skip(pool))]
 async fn list_products(pool: web::Data<SqlitePool>) -> ActixResult<Json<Vec<Product>>, AppError> {
     Ok(Json(repository::get_products(pool.get_ref()).await?))
+}
+
+#[get("/products/available")]
+#[tracing::instrument(skip(pool))]
+async fn get_available_products(
+    pool: web::Data<SqlitePool>,
+) -> ActixResult<Json<Vec<AvailableProduct>>, AppError> {
+    Ok(Json(repository::get_available_products(pool.get_ref()).await?))
 }
 
 #[get("/products/{id}")]
@@ -77,6 +90,36 @@ async fn get_available_recipes(
     pool: web::Data<SqlitePool>,
 ) -> ActixResult<Json<Vec<RecipeShort>>, AppError> {
     Ok(Json(repository::get_available_recipes(pool.get_ref()).await?))
+}
+
+#[get("/recipes/ideas")]
+#[tracing::instrument(skip(pool, claude))]
+async fn suggest_recipes(
+    pool: web::Data<SqlitePool>,
+    claude: web::Data<ClaudeClient>,
+) -> ActixResult<Json<Vec<RecipeIdea>>, AppError> {
+    let products = repository::get_available_products(pool.get_ref()).await?;
+    let existing: Vec<String> = repository::get_recipes(pool.get_ref())
+        .await?
+        .into_iter()
+        .map(|r| r.name)
+        .collect();
+    Ok(Json(
+        recipe_generator::suggest_recipes(&claude, &products, &existing).await?,
+    ))
+}
+
+#[post("/recipes/generate")]
+#[tracing::instrument(skip(pool, claude))]
+async fn generate_recipe(
+    body: Json<RecipeIdea>,
+    pool: web::Data<SqlitePool>,
+    claude: web::Data<ClaudeClient>,
+) -> ActixResult<Json<Recipe>, AppError> {
+    let products = repository::get_available_products(pool.get_ref()).await?;
+    Ok(Json(
+        recipe_generator::generate_recipe(&claude, &products, &body).await?,
+    ))
 }
 
 #[get("/recipes/{id}")]
@@ -277,18 +320,24 @@ async fn main() -> Result<(), IoError> {
         .await
         .map_err(|e| IoError::new(IoErrorKind::Other, e))?;
 
+    let claude = ClaudeClient::from_env();
+
     let server = HttpServer::new(move || {
         App::new()
             .wrap(TracingLogger::default())
             .app_data(web::Data::new(pool.clone()))
+            .app_data(web::Data::new(claude.clone()))
             .service(index)
             .service(list_products)
+            .service(get_available_products)
             .service(get_product)
             .service(create_product)
             .service(update_product)
             .service(delete_product)
             .service(get_recipes)
             .service(get_available_recipes)
+            .service(suggest_recipes)
+            .service(generate_recipe)
             .service(get_recipe)
             .service(create_recipe)
             .service(update_recipe)
