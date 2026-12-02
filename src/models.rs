@@ -40,6 +40,9 @@ pub struct ActualProduct {
     pub product: Product,
     pub receipt: Receipt,
     pub count: u8,
+    pub used_count: u8,
     pub price: f64,
     pub expires: Option<NaiveDate>,
+    pub barcode: Option<String>,
+    pub used_up: bool,
 }
